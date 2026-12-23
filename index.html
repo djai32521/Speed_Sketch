@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>스피드 스케치 — Google AI Studio(Gemini)가 실시간으로 맞히는 5라운드 퀵드로우 게임</title>
+<meta name="description" content="제시어를 20초 안에 그리면 Gemini가 그림을 실시간으로 보고 맞힙니다. 5라운드 퀵드로우, AI 미술 평론가 시상식, 키 없이도 오프라인 인식기로 무료 플레이. 한국어/영어, 모바일 터치.">
+<meta name="keywords" content="스피드 스케치, 퀵드로우, 그림 맞히기, 캐치마인드, AI 그림 인식, Gemini 비전, Google AI Studio, Gemini API, AI 게임, 웹 게임, quick draw, sketch game">
+<link rel="canonical" href="https://djai32521.github.io/Speed_Sketch/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="스피드 스케치 — Gemini가 맞히는 20초 퀵드로우">
+<meta property="og:description" content="20초 안에 그려라, AI가 맞힐 때까지! 5라운드 그림 게임과 AI 미술 평론가의 시상식.">
+<meta property="og:url" content="https://djai32521.github.io/Speed_Sketch/">
+<meta property="og:image" content="https://djai32521.github.io/Speed_Sketch/og.png">
+<meta name="theme-color" content="#ffd84d">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✏️</text></svg>">
+<link rel="stylesheet" href="styles.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"VideoGame","name":"스피드 스케치 (Speed Sketch)","url":"https://djai32521.github.io/Speed_Sketch/","applicationCategory":"GameApplication","operatingSystem":"Web","inLanguage":["ko","en"],"genre":"Drawing party game","offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"description":"20초 안에 제시어를 그리면 Google AI Studio의 Gemini 비전이 실시간으로 맞히는 5라운드 퀵드로우 게임."}
+</script>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo">✏️</span><div><b data-i18n="appName">스피드 스케치</b><small data-i18n="tagline"></small></div></div>
+  <div class="tools">
+    <span id="demoBadge" class="badge" hidden>DEMO</span>
+    <button id="soundBtn" class="ghost icon" aria-label="sound">🔊</button>
+    <button id="langBtn" class="ghost" aria-label="language">EN</button>
+    <button id="keyBtn" class="ghost" data-i18n="apiKey">API 키</button>
+  </div>
+</header>
+
+<main class="game" id="game">
+  <aside class="left card">
+    <div class="rnd"><span data-i18n="round">라운드</span> <b id="rndNo">1</b>/5</div>
+    <div class="prompt"><small data-i18n="drawThis">그려 주세요</small><div class="emo" id="pEmoji">🍎</div><b id="pWord">사과</b></div>
+    <div class="timer"><div class="tbar"><i id="tFill"></i></div><span id="tSec">20.0</span></div>
+    <div class="stats">
+      <div><small data-i18n="score">점수</small><b id="sScore">0</b></div>
+      <div><small data-i18n="streak">연속</small><b id="sStreak">0</b></div>
+    </div>
+    <div class="dots" id="dots"></div>
+  </aside>
+
+  <section class="board">
+    <div class="paper" id="paper">
+      <canvas id="cv" width="720" height="720" aria-label="drawing canvas"></canvas>
+      <div class="flash" id="flash"></div>
+    </div>
+    <div class="toolbar">
+      <div class="colors" id="colors"></div>
+      <button id="undoBtn" class="ghost" data-i18n="undo">↶ 되돌리기</button>
+      <button id="clearBtn" class="ghost" data-i18n="clear">🗑️ 지우기</button>
+      <button id="skipBtn" class="ghost" data-i18n="skip">⏭️ 건너뛰기</button>
+      <button id="autoBtn" class="ghost auto" data-i18n="auto" hidden>🤖 자동 그리기</button>
+    </div>
+  </section>
+
+  <aside class="right card">
+    <div class="ai-head"><div class="bot" id="bot"><i></i><i></i><span></span></div><div><b data-i18n="aiTitle">AI의 추측</b><small class="tag" id="srcTag"></small></div></div>
+    <div class="bubble" id="bubble"></div>
+    <ol class="guesses" id="guesses"></ol>
+  </aside>
+</main>
+
+<section id="startScr" class="overlay">
+  <div class="panel">
+    <div class="kick" data-i18n="kick"></div>
+    <h1 data-i18n="heroTitle"></h1>
+    <p class="muted" data-i18n="heroSub"></p>
+    <div class="sample" id="sample"></div>
+    <div class="row"><button id="startBtn" class="primary big" data-i18n="start">✏️ 그리기 시작</button></div>
+    <ul class="howto"><li data-i18n="how1"></li><li data-i18n="how2"></li><li data-i18n="how3"></li><li data-i18n="how4"></li></ul>
+  </div>
+</section>
+
+<section id="endScr" class="overlay" hidden>
+  <div class="panel wide">
+    <div class="kick" data-i18n="resultTitle">AI 미술관 시상식</div>
+    <h1 id="endScore">0</h1>
+    <div class="kpis" id="kpis"></div>
+    <div class="gallery" id="gallery"></div>
+    <div class="card critic">
+      <div class="head"><h3 data-i18n="critic">AI 미술 평론가의 총평</h3><button id="criticBtn" class="primary sm" data-i18n="criticBtn">🎨 평론 받기</button></div>
+      <p id="critic" class="muted" data-i18n="criticEmpty"></p>
+    </div>
+    <div class="row"><button id="againBtn" class="primary big" data-i18n="again">🔁 다시 그리기</button></div>
+  </div>
+</section>
+
+<footer class="foot">
+  <span data-i18n="foot"></span>
+  <a href="https://github.com/djai32521/Speed_Sketch" target="_blank" rel="noopener">GitHub</a>
+</footer>
+
+<dialog id="keyDlg">
+  <form method="dialog">
+    <h3 data-i18n="keyTitle">Gemini API 키 설정</h3>
+    <p class="muted" data-i18n="keyHelp"></p>
+    <label>API Key<input id="keyIn" type="password" placeholder="AIza..." autocomplete="off"></label>
+    <label><span data-i18n="model">모델</span>
+      <select id="modelSel">
+        <option value="gemini-4-neon" data-i18n="mNeon">gemini-4-neon</option>
+        <option value="gemini-4-carbon" data-i18n="mCarbon">gemini-4-carbon</option>
+        <option value="gemini-helium" data-i18n="mHelium">gemini-helium</option>
+        <option value="custom" data-i18n="modelCustom">직접 입력…</option>
+      </select>
+      <input id="modelIn" placeholder="gemini-..." hidden>
+    </label>
+    <div class="row end"><button value="cancel" class="ghost" data-i18n="cancel">취소</button><button id="keySave" value="ok" class="primary" data-i18n="save">저장</button></div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast"></div>
+<script src="i18n.js"></script>
+<script src="words.js"></script>
+<script src="pdollar.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
